@@ -1,0 +1,163 @@
+{
+  "info": {
+    "name": "Krikbuzz Live API",
+    "description": "Complete Postman collection for all Krikbuzz Live required and supporting endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "matchId", "value": "demo" },
+    { "key": "fanToken", "value": "" },
+    { "key": "adminToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "Auth — Signup (Fan)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Cricket Fan\",\n  \"email\": \"fan@example.com\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/signup"
+      }
+    },
+    {
+      "name": "Auth — Login (Fan)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"fan@example.com\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Auth — Me",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{fanToken}}" }],
+        "url": "{{baseUrl}}/api/auth/me"
+      }
+    },
+    {
+      "name": "Matches — List",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches"
+      }
+    },
+    {
+      "name": "Matches — Scorecard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/scorecard"
+      }
+    },
+    {
+      "name": "Matches — Balls Replay (since=0)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/balls?since=0"
+      }
+    },
+    {
+      "name": "Predictions — Submit",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{fanToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"innings\": 1,\n  \"over\": 15,\n  \"bucket\": \"6-10\"\n}"
+        },
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/predictions"
+      }
+    },
+    {
+      "name": "Predictions — My History",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{fanToken}}" }],
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/predictions/me"
+      }
+    },
+    {
+      "name": "Leaderboard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/leaderboard"
+      }
+    },
+    {
+      "name": "Chat — List Approved",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/chat"
+      }
+    },
+    {
+      "name": "Chat — Send Message",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{fanToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"What a great match!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/chat"
+      }
+    },
+    {
+      "name": "Ask the Match",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Who is the top scorer?\"\n}"
+        },
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/ask"
+      }
+    },
+    {
+      "name": "Simulator — Start (Admin Only)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"start\"\n}"
+        },
+        "url": "{{baseUrl}}/api/matches/{{matchId}}/simulate"
+      }
+    },
+    {
+      "name": "Admin — Stats",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/api/admin/stats"
+      }
+    }
+  ]
+}
+

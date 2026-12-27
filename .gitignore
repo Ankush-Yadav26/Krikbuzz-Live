@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.venv/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Node / Vite
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Env & secrets
+.env
+backend/.env
+frontend/.env
+frontend/.env.local
+*.local
+
+# Database dumps / test sqlite
+*.db
+*.sqlite3
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
