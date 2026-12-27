@@ -1,8 +1,10 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from app.api import admin, ask, auth, chat, health, matches, predictions, simulator, ws
 from app.core.config import settings
@@ -15,6 +17,9 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
 logger = logging.getLogger(__name__)
+
+# Built frontend, copied here by the Dockerfile. Absent in local development.
+STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 
 
 @asynccontextmanager
@@ -63,6 +68,17 @@ def create_app() -> FastAPI:
     application.include_router(simulator.router)
     application.include_router(admin.router)
     application.include_router(ws.router)
+
+    if STATIC_DIR.is_dir():
+
+        @application.get("/{path:path}", include_in_schema=False)
+        def frontend(path: str) -> FileResponse:
+            if path == "api" or path.startswith("api/"):
+                raise HTTPException(status_code=404)
+            file = (STATIC_DIR / path).resolve()
+            if file.is_relative_to(STATIC_DIR) and file.is_file():
+                return FileResponse(file)
+            return FileResponse(STATIC_DIR / "index.html")
 
     return application
 
