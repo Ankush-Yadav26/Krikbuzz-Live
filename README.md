@@ -57,6 +57,65 @@ krikbuzz-live/
 
 ---
 
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System diagram, WebSocket replay-to-live sequence diagram, PostgreSQL ER diagram, design trade-offs, and 100k-fan scaling plan.
+- [postman/Krikbuzz_Live.postman_collection.json](postman/Krikbuzz_Live.postman_collection.json) — Ready-to-import API collection.
+
+---
+
+## Feature Status
+
+| Feature | Status | Notes |
+| :--- | :--- | :--- |
+| Health Check (`GET /api/health`) | Working | Returns `{"status": "ok"}` |
+| Auth (`signup`, `login`, `/api/auth/me`) | Working | JWT + bcrypt; public signup always forces `role="fan"` |
+| Role-Based Access Control (`fan` / `admin`) | Working | Fans blocked with HTTP `403` on `/simulate` and `/api/admin/*` |
+| Always-Live Demo Match (`demo`) & Simulator | Working | Continuous 3s loop; full T20 rules verified across 333+ contiguous PostgreSQL balls (20-ov completion, chase, all-out, auto-loop) |
+| Native WebSocket Broadcast & Replay | Working | `/ws?matchId=demo&since=<seq>`; verified 50 simultaneous clients (<61ms fan-out spread) |
+| Live Scoreboard, Batting/Bowling Scorecard | Working | Derived purely from persisted `balls` in PostgreSQL |
+| Over Predictions & Live Leaderboard | Working | Lock on over start (`409`), unique constraint prevents duplicates (`409`), exact `10` / adjacent `3` pts |
+| Real-Time Fan Chat & Rate Limiting | Working | 5 messages / 10s per user (HTTP `429`) |
+| Groq AI Ball-by-Ball Commentary | Working* | Non-blocking async generation verified with `qwen/qwen3.8-27b` |
+| Groq AI Chat Moderation | Working* | Friendly allowed (`201`), abusive blocked (`422`), fails closed (`503`) on Groq error |
+| Groq Ask the Match AI | Working* | Grounded in verified DB JSON; refuses unsupported questions |
+| Admin Dashboard (`/admin`) | Working | Stats, active WS count, AI/moderation logs, match metadata edits (no manual score editing), idempotent simulator start/stop |
+| Automated Tests (Pytest + Vitest + Build) | Working | Backend `11/11` passed, Frontend `6/6` passed, Vite production build succeeded |
+
+> \* **Groq Free-Tier Note:** On a free-tier Groq API key, the 3s simulator (20 commentary calls/min) can trigger `HTTP 429` rate limits. Core match scoring, WebSockets, predictions, and auth continue uninterrupted; skipped commentary is logged in `ai_logs`, and chat moderation fails closed (`503`).
+
+---
+
+## Test Logins
+
+No real passwords are stored in this repository.
+
+- **Admin Account (seeded via `.env` + `python seed.py`):**
+  - Email: value of `ADMIN_EMAIL` (default template in `.env.example`: `admin@krikbuzz.live`)
+  - Password: value of `ADMIN_PASSWORD` configured in your local `.env` or deployment environment variables.
+  - Opens the role-guarded **Admin Console** at `/admin`.
+- **Fan Account (self-signup):**
+  - Register any test fan account directly from `/signup` (or `POST /api/auth/signup`), e.g. `fan@example.com` / `password123`.
+  - Public signup always enforces `role="fan"`.
+
+---
+
+## AI Usage Log
+
+### 1. In-App Runtime AI (Groq API — Backend Only)
+- **Provider & Model:** Groq OpenAI-compatible Chat Completions API using `qwen/qwen3.8-27b` (`GROQ_API_KEY` never exposed to frontend).
+- **Ball-by-Ball Commentary** ([commentary.py](backend/app/ai/commentary.py)): Runs asynchronously after DB commit & WebSocket broadcast; constrained to describe only the ball JSON.
+- **Chat Moderation** ([moderation.py](backend/app/ai/moderation.py)): Classifies chat messages in strict JSON (`{"allowed": bool, "reason": str}`) before publishing; blocks abusive content with HTTP `422` and fails closed (`503`) on API error/timeout.
+- **Ask the Match** ([ask_match.py](backend/app/ai/ask_match.py)): Sends verified PostgreSQL match statistics JSON with strict grounding instructions; refuses questions unsupported by live match data.
+- **Observability:** Every Groq call records feature, status (`success`/`error`/`unconfigured`), latency (`ms`), and model/detail in PostgreSQL table `ai_logs` (visible in `/admin`).
+
+### 2. Development-Time AI Assistance
+- **Tool:** Antigravity AI coding assistant (Google DeepMind).
+- **Used for:** Project scaffolding, FastAPI/SQLAlchemy/Alembic boilerplate, WebSocket replay-to-live state machine design, React/Tailwind component implementation, Pytest/Vitest test suites, live debugging (fixed `ToastContext` memoization loop, `useLiveMatch` commentary merge, `scrollIntoView` jsdom guard, `MatchCentrePage` tab sync, `ClientSubscription` hashability, and Groq model selection), and documentation drafting (`README.md`, `ARCHITECTURE.md`).
+- **Verification:** All features were verified via Pytest (`11/11`), Vitest (`6/6`), Vite production build, 50-client WebSocket load test, real PostgreSQL persistence checks (333 contiguous balls), and live Groq API end-to-end checks.
+
+---
+
 ## Core Features
 
 1. **Always-Live Demo Match (`demo`)**
@@ -207,6 +266,8 @@ cd backend
 Import `postman/Krikbuzz_Live.postman_collection.json`.
 
 ---
+
+- For a full architectural breakdown, sequence diagrams, ER diagram, and trade-offs, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Scaling to 100,000 Concurrent Fans
 
